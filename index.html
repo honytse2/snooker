@@ -395,6 +395,11 @@ const blankSession = () => ({
   resPot: null,
   resPosition: null,
   resCueball: null,
+  // ── FOUNDATION FIRST · self-check ───────────────────────────────────────
+  // Lesson from the Wallace match, 1 Dec 2026: tempo + squeeze, then touch
+  // and feel, then sighting. "Was my foundation there before the sighting?"
+  // yes | partly | no, or null when not answered.
+  foundationFirst: null,
   // ── THE NINE · secondary ────────────────────────────────────────────────
   // Everything from here to the note serves the feel above and is folded
   // away in the form.
@@ -546,7 +551,7 @@ const scoresOf = (sessions, k) => sessions.filter(s => has(s, k)).map(s => Numbe
 const FEEL = [["feelImagine", "想像", "Imagine", C.cue], ["feelClose", "貼近", "Closeness", GOLD], ["feelFeedback", "回饋", "Feedback", C.cueDim]];
 // The side products: [score key, label, chart colour].
 const RESULTS = [["resPot", "Potting", C.chalkBlue], ["resPosition", "Position", C.teal], ["resCueball", "Cue-ball control", C.rose]];
-const isDirty = d => !!(d.note || EXECS.some(([t, k]) => d[t] || has(d, k)) || [...FEEL, ...RESULTS].some(([k]) => has(d, k)));
+const isDirty = d => !!(d.note || d.foundationFirst || EXECS.some(([t, k]) => d[t] || has(d, k)) || [...FEEL, ...RESULTS].some(([k]) => has(d, k)));
 // The part of the feel loop to work on next: lowest average over its last
 // three rated sessions. Only the feel sets the focus — never the results,
 // never the nine.
@@ -665,7 +670,7 @@ function App() {
   const buildCSV = () => {
     // CSV column -> internal session key. "cueball" lives under the legacy
     // "safety" key (renamed in the UI, kept in storage for back-compat).
-    const cols = ["date", "mode", "feelImagine", "feelClose", "feelFeedback", "resPot", "resPosition", "resCueball", "exHukou", "hukouScore", "exDirection", "directionScore", "exHiggins", "higginsScore", "exGrip", "ex1Glow", "glowScore", "exAim", "aimScore", "exSlice", "sliceScore", "ex2Zhao", "ex3Yuppie", "yuppieScore", "exDelivery", "deliveryScore", "gripTrial", "gripScore", "gripVerdict", "focus", "twoPoints", "duration", "enjoymentMode", "venue", "tableQ", "fierceConnect", "connectDesire", "zhaoRightLeg", "zhaoLine", "zhaoShort", "zhaoMinEffort", "zhaoRhythm", "addressGap", "murphyReturn", "murphyFeatherStart", "murphyStraight", "murphySlow", "yuppieRhythm", "wristForce", "wristBenchmark", "wristPerShot", "wristDoReMi", "centreLine", "clAccuracy", "ghostConfidence", "eyeScore", "eyeSetPoint", "eyeCheckLine", "eyeBackCue", "eyeConfirm", "ghostSee", "ghostNoDoubt", "simFramePlayed", "simFrameHeld", "gbyBest", "clLine", "clFlat", "clBody", "clFree", "feather", "presence", "natural", "longpot", "cueball", "highBreak", "fifties", "centuries", "drillDone", "drillLow", "drillHigh", "drillMins", "drillOpenTable", "drillDToD", "expName", "expVerdict", "lastDelivery", "ruleCueStraight", "ruleChinChest", "ruleTipFeedback", "note"];
+    const cols = ["date", "mode", "feelImagine", "feelClose", "feelFeedback", "resPot", "resPosition", "resCueball", "foundationFirst", "exHukou", "hukouScore", "exDirection", "directionScore", "exHiggins", "higginsScore", "exGrip", "ex1Glow", "glowScore", "exAim", "aimScore", "exSlice", "sliceScore", "ex2Zhao", "ex3Yuppie", "yuppieScore", "exDelivery", "deliveryScore", "gripTrial", "gripScore", "gripVerdict", "focus", "twoPoints", "duration", "enjoymentMode", "venue", "tableQ", "fierceConnect", "connectDesire", "zhaoRightLeg", "zhaoLine", "zhaoShort", "zhaoMinEffort", "zhaoRhythm", "addressGap", "murphyReturn", "murphyFeatherStart", "murphyStraight", "murphySlow", "yuppieRhythm", "wristForce", "wristBenchmark", "wristPerShot", "wristDoReMi", "centreLine", "clAccuracy", "ghostConfidence", "eyeScore", "eyeSetPoint", "eyeCheckLine", "eyeBackCue", "eyeConfirm", "ghostSee", "ghostNoDoubt", "simFramePlayed", "simFrameHeld", "gbyBest", "clLine", "clFlat", "clBody", "clFree", "feather", "presence", "natural", "longpot", "cueball", "highBreak", "fifties", "centuries", "drillDone", "drillLow", "drillHigh", "drillMins", "drillOpenTable", "drillDToD", "expName", "expVerdict", "lastDelivery", "ruleCueStraight", "ruleChinChest", "ruleTipFeedback", "note"];
     const keyFor = col => col === "cueball" ? "safety" : col;
     const esc = v => {
       const s = String(v ?? "");
@@ -1009,6 +1014,19 @@ function LogForm({
     onClick: onReset,
     style: st.linkBtn
   }, "Cancel")), /*#__PURE__*/React.createElement("div", {
+    style: st.foundation
+  }, /*#__PURE__*/React.createElement("div", {
+    style: st.foundationHead
+  }, "Foundation first"), [["1", "趙心意 slow tempo + Do Ri Mi squeeze (structural form)"], ["2", "Cue-tip touch-and-feel loop, built on that form"], ["3", "Smooth sighting, riding on top."]].map(([n, t]) => /*#__PURE__*/React.createElement("div", {
+    key: n,
+    style: st.creedStep
+  }, /*#__PURE__*/React.createElement("span", {
+    style: st.foundationN
+  }, n), /*#__PURE__*/React.createElement("span", null, t))), /*#__PURE__*/React.createElement("div", {
+    style: st.foundationNever
+  }, "Never the other way round."), /*#__PURE__*/React.createElement("div", {
+    style: st.foundationSrc
+  }, "Lesson from Wallace match · Tue 1 Dec 2026")), /*#__PURE__*/React.createElement("div", {
     style: st.creed
   }, /*#__PURE__*/React.createElement("div", {
     style: st.focusLabel
@@ -1237,7 +1255,26 @@ function LogForm({
     onTick: () => set("exDelivery", !draft.exDelivery),
     onScore: v => set("deliveryScore", v),
     last: lastOf("deliveryScore")
-  })), /*#__PURE__*/React.createElement(SectionLabel, {
+  })), /*#__PURE__*/React.createElement("div", {
+    style: st.foundationCheck
+  }, /*#__PURE__*/React.createElement("div", {
+    style: st.foundationQ
+  }, "Was my foundation there before the sighting?"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      ...st.seg,
+      marginBottom: 0
+    },
+    role: "group",
+    "aria-label": "Foundation before sighting"
+  }, FOUNDATION.map(([k, l]) => /*#__PURE__*/React.createElement("button", {
+    key: k,
+    onClick: () => set("foundationFirst", draft.foundationFirst === k ? null : k),
+    "aria-pressed": draft.foundationFirst === k,
+    style: {
+      ...st.segBtn,
+      ...(draft.foundationFirst === k ? st.foundationOn : {})
+    }
+  }, l)))), /*#__PURE__*/React.createElement(SectionLabel, {
     n: "01",
     title: "One line",
     note: "Optional"
@@ -1298,6 +1335,7 @@ function ScoreRow({
     style: st.metricHint
   }, hint));
 }
+const FOUNDATION = [["yes", "Yes"], ["partly", "Partly"], ["no", "No"]];
 const IMAGINE_WORDS = ["", "Never imagined it", "Just hit the ball", "Imagined it once or twice", "Easy shots only", "About half the shots", "There, but vague", "Most shots, skipped under pressure", "A clear feel before nearly every shot", "Every shot had its feel before I played", "每一球都先想像手感 — 先想後打"];
 const CLOSE_WORDS = ["", "Nothing like I imagined", "Far off all session", "Close once or twice", "Close on easy shots only", "About half the shots", "Near, but not quite", "Close on most shots", "Very close nearly every shot", "Almost exactly as imagined", "打出嚟同想像嘅一樣 — 手感到位"];
 const FEEDBACK_WORDS = ["", "Felt nothing", "Only watched where the balls went", "Noticed the tip once or twice", "Felt it on easy shots only", "About half the shots", "Felt it, but moved on too fast", "Took it in on most shots", "Clear feedback nearly every shot", "Every shot told me something", "每一球都收到回饋 — cue tip話我知"];
@@ -1497,7 +1535,9 @@ function History({
     style: st.rowCl
   }, "最後一擊 ✓")), s.gripTrial && /*#__PURE__*/React.createElement("span", {
     style: st.rowTrial
-  }, "新握杆", s.gripVerdict ? ` · ${GRIP_VERDICT[s.gripVerdict]}` : "")), /*#__PURE__*/React.createElement("div", {
+  }, "新握杆", s.gripVerdict ? ` · ${GRIP_VERDICT[s.gripVerdict]}` : ""), s.foundationFirst && /*#__PURE__*/React.createElement("span", {
+    style: st.rowFoundation(s.foundationFirst)
+  }, "Foundation first · ", FOUNDATION.find(([k]) => k === s.foundationFirst)[1])), /*#__PURE__*/React.createElement("div", {
     style: st.rowStats
   }, has(s, "feelImagine") && /*#__PURE__*/React.createElement(Stat, {
     label: "想像",
@@ -1676,6 +1716,8 @@ function Progress({
     return progRow(sessions, k, `${i + 1} · ${label}`, color, pct(carried.filter(s => s[tick]).length, carried.length));
   });
   const close = feelRows[1];
+  const checked = sessions.filter(s => s.foundationFirst).slice(0, 10);
+  const foundationLine = checked.length ? `Foundation first — yes in ${checked.filter(s => s.foundationFirst === "yes").length} of your last ${checked.length} answered session${checked.length === 1 ? "" : "s"}, partly in ${checked.filter(s => s.foundationFirst === "partly").length}.` : null;
   // Do results follow feel? Sessions that rated both, split at the average
   // closeness, with the side products averaged on each side.
   const resultOf = s => mean(RESULTS.filter(([k]) => has(s, k)).map(([k]) => Number(s[k])));
@@ -1713,7 +1755,9 @@ function Progress({
     rows: feelRows,
     lastHead: "best",
     goldKey: focus && focus.key
-  }), /*#__PURE__*/React.createElement("div", {
+  }), foundationLine && /*#__PURE__*/React.createElement("div", {
+    style: st.foundationProg
+  }, foundationLine), /*#__PURE__*/React.createElement("div", {
     style: st.insCaveat
   }, focus ? `Gold is your focus: ${focus.label} has the lowest recent score. ` : "No feel scores yet — they start with your next session. ", "now is the average of the last 3 sessions that rated it; trend compares that with the 3 before. Tap a row for its chart.")), /*#__PURE__*/React.createElement("div", {
     style: st.insBlock
@@ -2242,6 +2286,72 @@ const st = {
   },
   // Touch and feel is the one thing in gold: the creed, the three feel cards
   // and their table. Everything else stays in the secondary mint.
+  // Foundation first sits above everything: structural form before feel,
+  // feel before sighting.
+  foundation: {
+    background: "rgba(94,226,160,0.08)",
+    border: "1.5px solid rgba(94,226,160,0.55)",
+    borderRadius: 12,
+    padding: "11px 13px 12px",
+    marginBottom: 12
+  },
+  foundationHead: {
+    fontFamily: "'Georgia', serif",
+    fontSize: 19,
+    fontWeight: 700,
+    color: C.chalkSoft,
+    marginBottom: 7
+  },
+  foundationN: {
+    fontFamily: "'Georgia', serif",
+    fontWeight: 700,
+    color: C.chalkSoft,
+    flexShrink: 0
+  },
+  foundationNever: {
+    fontSize: 13.5,
+    fontWeight: 700,
+    color: C.chalkSoft,
+    marginTop: 6
+  },
+  foundationSrc: {
+    fontSize: 11.5,
+    color: C.boneDim,
+    fontStyle: "italic",
+    marginTop: 6
+  },
+  foundationCheck: {
+    border: "1px solid rgba(94,226,160,0.4)",
+    borderRadius: 12,
+    padding: "11px 12px 12px",
+    margin: "4px 0 0",
+    background: "rgba(94,226,160,0.05)"
+  },
+  foundationQ: {
+    fontSize: 14,
+    fontWeight: 600,
+    color: C.bone,
+    marginBottom: 9
+  },
+  foundationOn: {
+    background: C.chalkSoft,
+    color: C.baizeDeep,
+    fontWeight: 700
+  },
+  foundationProg: {
+    fontSize: 12.5,
+    color: C.chalkSoft,
+    marginTop: 11
+  },
+  rowFoundation: v => ({
+    fontSize: 10,
+    fontWeight: 700,
+    letterSpacing: "0.03em",
+    padding: "2px 6px",
+    borderRadius: 5,
+    color: v === "yes" ? C.baizeDeep : C.bone,
+    background: v === "yes" ? C.chalkSoft : v === "partly" ? "rgba(94,226,160,0.22)" : "rgba(199,91,67,0.55)"
+  }),
   creed: {
     background: "rgba(217,178,106,0.09)",
     border: "1px solid rgba(217,178,106,0.45)",
