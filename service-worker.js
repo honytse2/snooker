@@ -1,6 +1,6 @@
 // The Cue-Ball Ledger — offline service worker.
 // Bump CACHE version whenever you update index.html to force a refresh.
-const CACHE = "cueball-v44";
+const CACHE = "cueball-v45";
 const ASSETS = [
   "./",
   "./index.html",
