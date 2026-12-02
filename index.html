@@ -396,8 +396,8 @@ const blankSession = () => ({
   resPosition: null,
   resCueball: null,
   // ── FOUNDATION FIRST · self-check ───────────────────────────────────────
-  // Lesson from the Wallace match, 1 Dec 2026: tempo + squeeze, then touch
-  // and feel, then sighting. "Was my foundation there before the sighting?"
+  // Lesson from the Wallace match, 1 Dec 2026: tempo + squeeze + 虎口, then
+  // touch and feel, then sighting. "Was my foundation there before the sighting?"
   // yes | partly | no, or null when not answered.
   foundationFirst: null,
   // ── THE NINE · secondary ────────────────────────────────────────────────
@@ -1017,12 +1017,14 @@ function LogForm({
     style: st.foundation
   }, /*#__PURE__*/React.createElement("div", {
     style: st.foundationHead
-  }, "Foundation first"), [["1", "趙心意 slow tempo + Do Ri Mi squeeze (structural form)"], ["2", "Cue-tip touch-and-feel loop, built on that form"], ["3", "Smooth sighting, riding on top."]].map(([n, t]) => /*#__PURE__*/React.createElement("div", {
+  }, "Foundation first"), [["1", "趙心意 slow tempo + Do Ri Mi squeeze + 虎口 (structural form)", "虎口: cue slides along the 虎口 and points where the cue ball goes"], ["2", "Cue-tip touch-and-feel loop, built on that form"], ["3", "Smooth sighting, riding on top."]].map(([n, t, sub]) => /*#__PURE__*/React.createElement("div", {
     key: n,
     style: st.creedStep
   }, /*#__PURE__*/React.createElement("span", {
     style: st.foundationN
-  }, n), /*#__PURE__*/React.createElement("span", null, t))), /*#__PURE__*/React.createElement("div", {
+  }, n), /*#__PURE__*/React.createElement("span", null, t, sub && /*#__PURE__*/React.createElement("span", {
+    style: st.foundationSub
+  }, sub)))), /*#__PURE__*/React.createElement("div", {
     style: st.foundationNever
   }, "Never the other way round."), /*#__PURE__*/React.createElement("div", {
     style: st.foundationSrc
@@ -2307,6 +2309,12 @@ const st = {
     fontWeight: 700,
     color: C.chalkSoft,
     flexShrink: 0
+  },
+  foundationSub: {
+    display: "block",
+    fontSize: 12.5,
+    color: C.boneDim,
+    marginTop: 2
   },
   foundationNever: {
     fontSize: 13.5,
