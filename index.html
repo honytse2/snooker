@@ -581,10 +581,28 @@ function App() {
   const [copyOK, setCopyOK] = useState(false);
   const [backup, setBackup] = useState(null); // { at, count } of the last JSON export taken
   const restored = useRef(false);
+  // ── Google Sheet sync · the Sheet is the source of truth ──
+  // The phone keeps a full copy so the app works offline; the Sheet keeps
+  // the master. Lose the phone, paste the link on a new one, and it all
+  // comes back. See sheet-sync/SETUP.md.
+  const sessionsRef = useRef([]);
+  const [syncUrl, setSyncUrl] = useState("");
+  const [syncInfo, setSyncInfo] = useState(null); // { ok, at, text } of the last sync
+  const [syncBusy, setSyncBusy] = useState(false);
+  const syncing = useRef(false);
+  const syncAgain = useRef(false);
   useEffect(() => {
     try {
       const raw = localStorage.getItem("snooker:sessions");
-      if (raw) setSessions(JSON.parse(raw));
+      if (raw) {
+        const list = JSON.parse(raw);
+        sessionsRef.current = list;
+        setSessions(list);
+      }
+    } catch (e) {}
+    try {
+      setSyncUrl(localStorage.getItem("snooker:syncUrl") || "");
+      setSyncInfo(JSON.parse(localStorage.getItem("snooker:syncInfo") || "null"));
     } catch (e) {}
     // A half-filled form survives the app being closed.
     try {
@@ -604,6 +622,7 @@ function App() {
     } catch (e) {}
   }, [draft, loading]);
   const persist = next => {
+    sessionsRef.current = next;
     setSessions(next);
     try {
       localStorage.setItem("snooker:sessions", JSON.stringify(next));
@@ -629,8 +648,13 @@ function App() {
   // Saving a session that is already in the list replaces it — that is an edit.
   const editing = sessions.some(s => s.id === draft.id);
   const saveDraft = () => {
-    const next = [draft, ...sessions.filter(s => s.id !== draft.id)].sort((a, b) => a.date < b.date ? 1 : -1);
+    const saved = {
+      ...draft,
+      updatedAt: new Date().toISOString()
+    };
+    const next = [saved, ...sessions.filter(s => s.id !== draft.id)].sort((a, b) => a.date < b.date ? 1 : -1);
     persist(next);
+    runSync();
     setDraft(seedFrom(next, blankSession()));
     setView("history");
   };
@@ -644,7 +668,13 @@ function App() {
     window.scrollTo(0, 0);
   };
   const remove = id => {
-    if (window.confirm("Delete this session? This can't be undone.")) persist(sessions.filter(s => s.id !== id));
+    if (!window.confirm("Delete this session? This can't be undone.")) return;
+    persist(sessions.filter(s => s.id !== id));
+    // The Sheet marks it deleted, so no phone brings it back.
+    if (localStorage.getItem("snooker:syncUrl")) {
+      writePending([...readPending().filter(x => x !== id), id]);
+      runSync();
+    }
   };
   const markBackup = () => {
     const b = {
@@ -656,6 +686,125 @@ function App() {
       localStorage.setItem("snooker:backup", JSON.stringify(b));
     } catch (e) {}
   };
+
+  // ── Google Sheet sync ──
+  const readPending = () => {
+    try {
+      return JSON.parse(localStorage.getItem("snooker:pendingDeletes") || "[]");
+    } catch (e) {
+      return [];
+    }
+  };
+  const writePending = ids => {
+    try {
+      localStorage.setItem("snooker:pendingDeletes", JSON.stringify(ids));
+    } catch (e) {}
+  };
+  const noteSync = info => {
+    setSyncInfo(info);
+    try {
+      localStorage.setItem("snooker:syncInfo", JSON.stringify(info));
+    } catch (e) {}
+  };
+  // One round trip: send every session on this phone plus pending deletes;
+  // the Sheet keeps the newer copy of each (by updatedAt) and answers with
+  // everything it holds. That answer becomes this phone's copy.
+  const runSync = async urlArg => {
+    const url = urlArg || localStorage.getItem("snooker:syncUrl");
+    if (!url) return;
+    if (syncing.current) {
+      syncAgain.current = true;
+      return;
+    }
+    syncing.current = true;
+    setSyncBusy(true);
+    try {
+      const deletes = readPending();
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "text/plain;charset=utf-8"
+        },
+        body: JSON.stringify({
+          upserts: sessionsRef.current,
+          deletes
+        })
+      });
+      const data = await res.json();
+      if (!data || !data.ok || !Array.isArray(data.sessions)) throw new Error(data && data.error || "unexpected reply");
+      const stillPending = readPending().filter(id => !deletes.includes(id));
+      writePending(stillPending);
+      const gone = new Set([...(data.deleted || []), ...stillPending]);
+      const byId = new Map();
+      data.sessions.forEach(r => {
+        if (r && r.id && !gone.has(r.id)) byId.set(r.id, {
+          ...blankSession(),
+          ...r
+        });
+      });
+      // Anything saved here while the request was in flight stays, and goes
+      // up with the next sync.
+      sessionsRef.current.forEach(l => {
+        const r = byId.get(l.id);
+        if (!gone.has(l.id) && (!r || (l.updatedAt || "") > (r.updatedAt || ""))) byId.set(l.id, l);
+      });
+      const merged = [...byId.values()].sort((a, b) => a.date < b.date ? 1 : -1);
+      persist(merged);
+      noteSync({
+        ok: true,
+        at: Date.now(),
+        text: `${merged.length} session${merged.length === 1 ? "" : "s"} in your Google Sheet`
+      });
+    } catch (err) {
+      noteSync({
+        ok: false,
+        at: Date.now(),
+        text: `Couldn't reach the Sheet (${err.message}). Everything is still on this phone and will go up at the next sync.`
+      });
+    }
+    syncing.current = false;
+    setSyncBusy(false);
+    if (syncAgain.current) {
+      syncAgain.current = false;
+      runSync();
+    }
+  };
+  const connectSync = raw => {
+    const url = raw.trim();
+    if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) {
+      noteSync({
+        ok: false,
+        at: Date.now(),
+        text: "That doesn't look like an Apps Script web-app link (https://script.google.com/…/exec?key=…)."
+      });
+      return;
+    }
+    try {
+      localStorage.setItem("snooker:syncUrl", url);
+    } catch (e) {}
+    setSyncUrl(url);
+    runSync(url);
+  };
+  const disconnectSync = () => {
+    if (!window.confirm("Stop syncing with the Google Sheet? Sessions stay on this phone and in the Sheet.")) return;
+    try {
+      localStorage.removeItem("snooker:syncUrl");
+      localStorage.removeItem("snooker:syncInfo");
+    } catch (e) {}
+    setSyncUrl("");
+    setSyncInfo(null);
+  };
+  // Pull on open, and whenever the app comes back to the foreground.
+  useEffect(() => {
+    if (loading) return;
+    runSync();
+    const onVis = () => {
+      if (document.visibilityState === "visible") runSync();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading]);
 
   // ── export / import (cross-device sync) ──
   // Artifacts run sandboxed, so file-download via <a download> is unreliable.
@@ -723,6 +872,7 @@ function App() {
       });
       const merged = [...byId.values()].sort((a, b) => a.date < b.date ? 1 : -1);
       persist(merged);
+      runSync();
       setImportMsg({
         ok: true,
         text: `Merged. ${merged.length} sessions total (${incoming.length} in pasted data).`
@@ -785,7 +935,13 @@ function App() {
     onCloseExport: () => setExportPanel(null),
     onCopy: copyText,
     onOpenTab: openInTab,
-    copyOK: copyOK
+    copyOK: copyOK,
+    syncUrl: syncUrl,
+    syncInfo: syncInfo,
+    syncBusy: syncBusy,
+    onConnectSync: connectSync,
+    onSyncNow: () => runSync(),
+    onDisconnectSync: disconnectSync
   }) : /*#__PURE__*/React.createElement(Progress, {
     sessions: sessions
   }), /*#__PURE__*/React.createElement("footer", {
@@ -1370,22 +1526,81 @@ function History({
   onCloseExport,
   onCopy,
   onOpenTab,
-  copyOK
+  copyOK,
+  syncUrl,
+  syncInfo,
+  syncBusy,
+  onConnectSync,
+  onSyncNow,
+  onDisconnectSync
 }) {
   const fileRef = React.useRef(null);
+  const [urlVal, setUrlVal] = React.useState("");
   const [showImport, setShowImport] = React.useState(false);
   const [pasteVal, setPasteVal] = React.useState("");
   // Sessions live only in this browser's storage; a copied JSON export is the
   // only backup. Say plainly how old the last one is.
   const newer = backup ? Math.max(0, sessions.length - backup.count) : sessions.length;
   const days = backup ? Math.floor((Date.now() - backup.at) / 86400000) : null;
-  const backupStale = !backup || newer >= 3;
+  const backupStale = !syncUrl && (!backup || newer >= 3);
   const backupText = !backup ? `Not backed up yet — ${sessions.length === 1 ? "this session exists" : `these ${sessions.length} sessions exist`} only in this browser. Export JSON and copy it somewhere safe.` : `Last backup: ${days === 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`}${newer ? ` · ${newer} session${newer === 1 ? "" : "s"} logged since` : " · up to date"}.`;
-  const SyncBar = /*#__PURE__*/React.createElement("div", {
+  const ago = t => {
+    const m = Math.round((Date.now() - t) / 60000);
+    return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
+  };
+  const SheetBar = /*#__PURE__*/React.createElement("div", {
     style: st.syncBar
   }, /*#__PURE__*/React.createElement("div", {
     style: st.syncLabel
-  }, "Sync across devices"), /*#__PURE__*/React.createElement("div", {
+  }, "Google Sheet · source of truth"), syncUrl ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    style: st.syncBtns
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: onSyncNow,
+    style: {
+      ...st.syncBtn,
+      ...st.syncBtnImport
+    },
+    disabled: syncBusy
+  }, syncBusy ? "Syncing…" : "Sync now"), /*#__PURE__*/React.createElement("button", {
+    onClick: onDisconnectSync,
+    style: st.syncBtn
+  }, "Disconnect")), syncInfo && /*#__PURE__*/React.createElement("div", {
+    style: {
+      ...st.syncMsg,
+      color: syncInfo.ok ? C.ok : C.red
+    }
+  }, syncInfo.ok ? `✓ ${syncInfo.text} · synced ${ago(syncInfo.at)}` : syncInfo.text)) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("input", {
+    type: "url",
+    placeholder: "Paste your Sheet's web-app link (…/exec?key=…)",
+    value: urlVal,
+    onChange: e => setUrlVal(e.target.value),
+    style: {
+      ...st.exportText,
+      fontSize: 16,
+      marginBottom: 8
+    }
+  }), /*#__PURE__*/React.createElement("div", {
+    style: st.syncBtns
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: () => urlVal.trim() && onConnectSync(urlVal),
+    style: {
+      ...st.syncBtn,
+      ...st.syncBtnImport
+    },
+    disabled: !urlVal.trim()
+  }, "Connect")), syncInfo && !syncInfo.ok && /*#__PURE__*/React.createElement("div", {
+    style: {
+      ...st.syncMsg,
+      color: C.red
+    }
+  }, syncInfo.text), /*#__PURE__*/React.createElement("div", {
+    style: st.syncHint
+  }, "Connect once and every session lives in your Google Sheet. New phone? Paste the same link and everything comes back.")));
+  const SyncBar = /*#__PURE__*/React.createElement("div", null, SheetBar, /*#__PURE__*/React.createElement("div", {
+    style: st.syncBar
+  }, /*#__PURE__*/React.createElement("div", {
+    style: st.syncLabel
+  }, syncUrl ? "Files · extra copy" : "Sync across devices"), /*#__PURE__*/React.createElement("div", {
     style: st.syncBtns
   }, /*#__PURE__*/React.createElement("button", {
     onClick: () => onExport("json"),
@@ -1481,7 +1696,7 @@ function History({
       ...st.syncHint,
       color: backupStale ? C.red : C.boneDim
     }
-  }, backupText));
+  }, syncUrl ? "Your Google Sheet holds every session. A JSON export is an extra copy." : backupText)));
   if (!sessions.length) return /*#__PURE__*/React.createElement("div", null, SyncBar, /*#__PURE__*/React.createElement("div", {
     style: st.empty
   }, /*#__PURE__*/React.createElement("div", {
