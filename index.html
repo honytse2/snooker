@@ -404,11 +404,14 @@ const blankSession = () => ({
   // Unlocked Mon 7 Dec 2026 (a 70+ line-up on three-finger wrist alone):
   // separate the fingers from the arm. Fingers: always the three-finger
   // Do Ri Mi squeeze into the cue-ball aiming point, feathering included;
-  // never the thumb, never the little finger. Short range = three fingers +
-  // wrist, no arm swing. Long range = the smooth Murphy / Higgins natural
-  // arm swing + the same three fingers.
+  // never the thumb, never the little finger. Short, soft and medium shots =
+  // three fingers + wrist, never the arm swing. Hard, strong shots only = the
+  // arm swings freely (Murphy / Higgins natural rhythm) while the strict
+  // three-finger squeeze still goes into the cue ball.
+  // The split is by power, not just distance (Steven, 7 Dec 2026).
   // fingersHeld: yes | partly | no, or null when not answered.
-  // cueRange: short | long | both — which delivery the session used.
+  // cueRange: short (soft/medium, fingers + wrist) | long (hard, arm swing +
+  // fingers) | both — which delivery the session used. Keys kept as is.
   fingersHeld: null,
   cueRange: null,
   // ── THE NINE · secondary ────────────────────────────────────────────────
@@ -1184,7 +1187,7 @@ function LogForm({
     style: st.foundation
   }, /*#__PURE__*/React.createElement("div", {
     style: st.foundationHead
-  }, "Foundation first · fingers first"), [["1", "三指 Do Ri Mi squeeze into the cue-ball aiming point, feathering included", "Three fingers only. Never the thumb, never the little finger. The fingers are always there: the non-negotiable."], ["", "Short range: three fingers + wrist. No arm swing."], ["", "Long range: smooth Murphy / Higgins natural arm swing + the same three fingers."], ["2", "Cue-tip touch-and-feel loop, built on the fingers"], ["3", "Smooth sighting, riding on top."]].map(([n, t, sub]) => /*#__PURE__*/React.createElement("div", {
+  }, "Foundation first · fingers first"), [["1", "三指 Do Ri Mi squeeze into the cue-ball aiming point, feathering included", "Three fingers only. Never the thumb, never the little finger. The fingers are always there: the non-negotiable."], ["", "Short, soft and medium shots: three fingers + wrist. Never the arm swing."], ["", "Hard, strong shots only: swing the arm freely (Murphy / Higgins natural rhythm) while the strict three-finger 趙心童 squeeze still goes into the cue ball."], ["2", "Cue-tip touch-and-feel loop, built on the fingers"], ["3", "Smooth sighting, riding on top."]].map(([n, t, sub]) => /*#__PURE__*/React.createElement("div", {
     key: n || t,
     style: n ? st.creedStep : st.foundationRange
   }, /*#__PURE__*/React.createElement("span", {
@@ -1386,7 +1389,7 @@ function LogForm({
     n: "7",
     title: "趙公子式",
     lines: ["鎖腳 · 平放Cue落白波點位", "短feathering · 三指齊收"],
-    story: "Four parts, one action, and the order is the order. 鎖腳 — 右腳企直 on every single shot. It anchors the whole body onto the line of aim, and because it locks before anything else moves it spares both the waist and the shoulder; that is why it comes first and why it matters beyond snooker — a hurt back follows you off the table. 平放Cue落白波點位 — lay the cue onto the point, 平放 meaning zero grip force: the 起手 hold of 虎口滑杆 — thumb and index finger only — carries the cue's weight against gravity, nothing else touches, nothing squeezes. It lands on its spot the moment you are down — 下巴右方少少, under the aiming eye — never as a correction afterwards. This is 中心線路平放大法 reduced to the thing that actually did the work, and it is never to be abandoned: it is what turned rubbish, frustrating snooker into snooker worth playing. 短feathering — short feather, short backswing, minimum effort for the shot in front of you. 三指齊收 — as the cue is delivered through the cue ball, the other three fingers close to grip the cue at the same time: together, not one after another. Never during the feathering: closing early is what brings the miscues back. From Mon 7 Dec 2026 the fingers follow Fingers first at the top instead: the three-finger Do Ri Mi squeeze is always there, short shots on fingers + wrist, long shots on the arm swing + fingers. This is the foundation of the potting. Proven on the North Point pool table, then on the Snookery match table.",
+    story: "Four parts, one action, and the order is the order. 鎖腳 — 右腳企直 on every single shot. It anchors the whole body onto the line of aim, and because it locks before anything else moves it spares both the waist and the shoulder; that is why it comes first and why it matters beyond snooker — a hurt back follows you off the table. 平放Cue落白波點位 — lay the cue onto the point, 平放 meaning zero grip force: the 起手 hold of 虎口滑杆 — thumb and index finger only — carries the cue's weight against gravity, nothing else touches, nothing squeezes. It lands on its spot the moment you are down — 下巴右方少少, under the aiming eye — never as a correction afterwards. This is 中心線路平放大法 reduced to the thing that actually did the work, and it is never to be abandoned: it is what turned rubbish, frustrating snooker into snooker worth playing. 短feathering — short feather, short backswing, minimum effort for the shot in front of you. 三指齊收 — as the cue is delivered through the cue ball, the other three fingers close to grip the cue at the same time: together, not one after another. Never during the feathering: closing early is what brings the miscues back. From Mon 7 Dec 2026 the fingers follow Fingers first at the top instead: the three-finger Do Ri Mi squeeze is always there, short, soft and medium shots on fingers + wrist with no arm swing, and only hard, strong shots on a free arm swing with the same strict three-finger squeeze. This is the foundation of the potting. Proven on the North Point pool table, then on the Snookery match table.",
     tick: draft.ex2Zhao,
     tickLabel: "每一球都行趙公子式",
     score: draft.zhaoRhythm,
@@ -1541,7 +1544,7 @@ function ScoreRow({
   }, hint));
 }
 const FOUNDATION = [["yes", "Yes"], ["partly", "Partly"], ["no", "No"]];
-const CUE_RANGE = [["short", "Short · wrist"], ["long", "Long · arm swing"], ["both", "Both"]];
+const CUE_RANGE = [["short", "Soft/medium · wrist"], ["long", "Hard · arm swing"], ["both", "Both"]];
 const IMAGINE_WORDS = ["", "Never imagined it", "Just hit the ball", "Imagined it once or twice", "Easy shots only", "About half the shots", "There, but vague", "Most shots, skipped under pressure", "A clear feel before nearly every shot", "Every shot had its feel before I played", "每一球都先想像手感 — 先想後打"];
 const CLOSE_WORDS = ["", "Nothing like I imagined", "Far off all session", "Close once or twice", "Close on easy shots only", "About half the shots", "Near, but not quite", "Close on most shots", "Very close nearly every shot", "Almost exactly as imagined", "打出嚟同想像嘅一樣 — 手感到位"];
 const FEEDBACK_WORDS = ["", "Felt nothing", "Only watched where the balls went", "Noticed the tip once or twice", "Felt it on easy shots only", "About half the shots", "Felt it, but moved on too fast", "Took it in on most shots", "Clear feedback nearly every shot", "Every shot told me something", "每一球都收到回饋 — cue tip話我知"];
