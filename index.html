@@ -400,6 +400,17 @@ const blankSession = () => ({
   // touch and feel, then sighting. "Was my foundation there before the sighting?"
   // yes | partly | no, or null when not answered.
   foundationFirst: null,
+  // ── FINGERS FIRST · the non-negotiable ──────────────────────────────────
+  // Unlocked Mon 7 Dec 2026 (a 70+ line-up on three-finger wrist alone):
+  // separate the fingers from the arm. Fingers: always the three-finger
+  // Do Ri Mi squeeze into the cue-ball aiming point, feathering included;
+  // never the thumb, never the little finger. Short range = three fingers +
+  // wrist, no arm swing. Long range = the smooth Murphy / Higgins natural
+  // arm swing + the same three fingers.
+  // fingersHeld: yes | partly | no, or null when not answered.
+  // cueRange: short | long | both — which delivery the session used.
+  fingersHeld: null,
+  cueRange: null,
   // ── THE NINE · secondary ────────────────────────────────────────────────
   // Everything from here to the note serves the feel above and is folded
   // away in the form.
@@ -551,7 +562,7 @@ const scoresOf = (sessions, k) => sessions.filter(s => has(s, k)).map(s => Numbe
 const FEEL = [["feelImagine", "想像", "Imagine", C.cue], ["feelClose", "貼近", "Closeness", GOLD], ["feelFeedback", "回饋", "Feedback", C.cueDim]];
 // The side products: [score key, label, chart colour].
 const RESULTS = [["resPot", "Potting", C.chalkBlue], ["resPosition", "Position", C.teal], ["resCueball", "Cue-ball control", C.rose]];
-const isDirty = d => !!(d.note || d.foundationFirst || EXECS.some(([t, k]) => d[t] || has(d, k)) || [...FEEL, ...RESULTS].some(([k]) => has(d, k)));
+const isDirty = d => !!(d.note || d.foundationFirst || d.fingersHeld || d.cueRange || EXECS.some(([t, k]) => d[t] || has(d, k)) || [...FEEL, ...RESULTS].some(([k]) => has(d, k)));
 // The part of the feel loop to work on next: lowest average over its last
 // three rated sessions. Only the feel sets the focus — never the results,
 // never the nine.
@@ -819,7 +830,7 @@ function App() {
   const buildCSV = () => {
     // CSV column -> internal session key. "cueball" lives under the legacy
     // "safety" key (renamed in the UI, kept in storage for back-compat).
-    const cols = ["date", "mode", "feelImagine", "feelClose", "feelFeedback", "resPot", "resPosition", "resCueball", "foundationFirst", "exHukou", "hukouScore", "exDirection", "directionScore", "exHiggins", "higginsScore", "exGrip", "ex1Glow", "glowScore", "exAim", "aimScore", "exSlice", "sliceScore", "ex2Zhao", "ex3Yuppie", "yuppieScore", "exDelivery", "deliveryScore", "gripTrial", "gripScore", "gripVerdict", "focus", "twoPoints", "duration", "enjoymentMode", "venue", "tableQ", "fierceConnect", "connectDesire", "zhaoRightLeg", "zhaoLine", "zhaoShort", "zhaoMinEffort", "zhaoRhythm", "addressGap", "murphyReturn", "murphyFeatherStart", "murphyStraight", "murphySlow", "yuppieRhythm", "wristForce", "wristBenchmark", "wristPerShot", "wristDoReMi", "centreLine", "clAccuracy", "ghostConfidence", "eyeScore", "eyeSetPoint", "eyeCheckLine", "eyeBackCue", "eyeConfirm", "ghostSee", "ghostNoDoubt", "simFramePlayed", "simFrameHeld", "gbyBest", "clLine", "clFlat", "clBody", "clFree", "feather", "presence", "natural", "longpot", "cueball", "highBreak", "fifties", "centuries", "drillDone", "drillLow", "drillHigh", "drillMins", "drillOpenTable", "drillDToD", "expName", "expVerdict", "lastDelivery", "ruleCueStraight", "ruleChinChest", "ruleTipFeedback", "note"];
+    const cols = ["date", "mode", "feelImagine", "feelClose", "feelFeedback", "resPot", "resPosition", "resCueball", "foundationFirst", "fingersHeld", "cueRange", "exHukou", "hukouScore", "exDirection", "directionScore", "exHiggins", "higginsScore", "exGrip", "ex1Glow", "glowScore", "exAim", "aimScore", "exSlice", "sliceScore", "ex2Zhao", "ex3Yuppie", "yuppieScore", "exDelivery", "deliveryScore", "gripTrial", "gripScore", "gripVerdict", "focus", "twoPoints", "duration", "enjoymentMode", "venue", "tableQ", "fierceConnect", "connectDesire", "zhaoRightLeg", "zhaoLine", "zhaoShort", "zhaoMinEffort", "zhaoRhythm", "addressGap", "murphyReturn", "murphyFeatherStart", "murphyStraight", "murphySlow", "yuppieRhythm", "wristForce", "wristBenchmark", "wristPerShot", "wristDoReMi", "centreLine", "clAccuracy", "ghostConfidence", "eyeScore", "eyeSetPoint", "eyeCheckLine", "eyeBackCue", "eyeConfirm", "ghostSee", "ghostNoDoubt", "simFramePlayed", "simFrameHeld", "gbyBest", "clLine", "clFlat", "clBody", "clFree", "feather", "presence", "natural", "longpot", "cueball", "highBreak", "fifties", "centuries", "drillDone", "drillLow", "drillHigh", "drillMins", "drillOpenTable", "drillDToD", "expName", "expVerdict", "lastDelivery", "ruleCueStraight", "ruleChinChest", "ruleTipFeedback", "note"];
     const keyFor = col => col === "cueball" ? "safety" : col;
     const esc = v => {
       const s = String(v ?? "");
@@ -1173,18 +1184,18 @@ function LogForm({
     style: st.foundation
   }, /*#__PURE__*/React.createElement("div", {
     style: st.foundationHead
-  }, "Foundation first"), [["1", "趙心意 slow tempo + Do Ri Mi squeeze + 虎口 (structural form)", "虎口: cue slides along the 虎口 and points where the cue ball goes"], ["2", "Cue-tip touch-and-feel loop, built on that form"], ["3", "Smooth sighting, riding on top."]].map(([n, t, sub]) => /*#__PURE__*/React.createElement("div", {
-    key: n,
-    style: st.creedStep
+  }, "Foundation first · fingers first"), [["1", "三指 Do Ri Mi squeeze into the cue-ball aiming point, feathering included", "Three fingers only. Never the thumb, never the little finger. The fingers are always there: the non-negotiable."], ["", "Short range: three fingers + wrist. No arm swing."], ["", "Long range: smooth Murphy / Higgins natural arm swing + the same three fingers."], ["2", "Cue-tip touch-and-feel loop, built on the fingers"], ["3", "Smooth sighting, riding on top."]].map(([n, t, sub]) => /*#__PURE__*/React.createElement("div", {
+    key: n || t,
+    style: n ? st.creedStep : st.foundationRange
   }, /*#__PURE__*/React.createElement("span", {
     style: st.foundationN
-  }, n), /*#__PURE__*/React.createElement("span", null, t, sub && /*#__PURE__*/React.createElement("span", {
+  }, n || "·"), /*#__PURE__*/React.createElement("span", null, t, sub && /*#__PURE__*/React.createElement("span", {
     style: st.foundationSub
   }, sub)))), /*#__PURE__*/React.createElement("div", {
     style: st.foundationNever
   }, "Never the other way round."), /*#__PURE__*/React.createElement("div", {
     style: st.foundationSrc
-  }, "Lesson from Wallace match · Tue 1 Dec 2026")), /*#__PURE__*/React.createElement("div", {
+  }, "Fingers and arm separated · Mon 7 Dec 2026 · 70+ line-up on three-finger wrist alone. Built on the Wallace lesson, Tue 1 Dec.")), /*#__PURE__*/React.createElement("div", {
     style: st.creed
   }, /*#__PURE__*/React.createElement("div", {
     style: st.focusLabel
@@ -1285,7 +1296,7 @@ function LogForm({
     style: st.foldNote
   }, " · secondary", nineN ? ` · ${nineN} filled in` : "")), /*#__PURE__*/React.createElement("span", null, showNine ? "\u2212" : "+")), showNine && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
     style: st.sideNote
-  }, "These serve the feel. Open them to read the reminders, or to rate them if you want to."), /*#__PURE__*/React.createElement(ExecCard, {
+  }, "These serve the feel. Open them to read the reminders, or to rate them if you want to. Where a card says something else about the grip, Fingers first at the top wins: three fingers only, never the thumb or the little finger."), /*#__PURE__*/React.createElement(ExecCard, {
     n: "1",
     title: "虎口滑杆",
     lines: ["feathering同出杆 · 支cue沿住虎口滑", "掂住虎口 · 支cue先保持平行"],
@@ -1375,7 +1386,7 @@ function LogForm({
     n: "7",
     title: "趙公子式",
     lines: ["鎖腳 · 平放Cue落白波點位", "短feathering · 三指齊收"],
-    story: "Four parts, one action, and the order is the order. 鎖腳 — 右腳企直 on every single shot. It anchors the whole body onto the line of aim, and because it locks before anything else moves it spares both the waist and the shoulder; that is why it comes first and why it matters beyond snooker — a hurt back follows you off the table. 平放Cue落白波點位 — lay the cue onto the point, 平放 meaning zero grip force: the 起手 hold of 虎口滑杆 — thumb and index finger only — carries the cue's weight against gravity, nothing else touches, nothing squeezes. It lands on its spot the moment you are down — 下巴右方少少, under the aiming eye — never as a correction afterwards. This is 中心線路平放大法 reduced to the thing that actually did the work, and it is never to be abandoned: it is what turned rubbish, frustrating snooker into snooker worth playing. 短feathering — short feather, short backswing, minimum effort for the shot in front of you. 三指齊收 — as the cue is delivered through the cue ball, the other three fingers close to grip the cue at the same time: together, not one after another. Never during the feathering: closing early is what brings the miscues back. This replaced the Do Re Mi squeeze (see 虎口滑杆). This is the foundation of the potting. Proven on the North Point pool table, then on the Snookery match table.",
+    story: "Four parts, one action, and the order is the order. 鎖腳 — 右腳企直 on every single shot. It anchors the whole body onto the line of aim, and because it locks before anything else moves it spares both the waist and the shoulder; that is why it comes first and why it matters beyond snooker — a hurt back follows you off the table. 平放Cue落白波點位 — lay the cue onto the point, 平放 meaning zero grip force: the 起手 hold of 虎口滑杆 — thumb and index finger only — carries the cue's weight against gravity, nothing else touches, nothing squeezes. It lands on its spot the moment you are down — 下巴右方少少, under the aiming eye — never as a correction afterwards. This is 中心線路平放大法 reduced to the thing that actually did the work, and it is never to be abandoned: it is what turned rubbish, frustrating snooker into snooker worth playing. 短feathering — short feather, short backswing, minimum effort for the shot in front of you. 三指齊收 — as the cue is delivered through the cue ball, the other three fingers close to grip the cue at the same time: together, not one after another. Never during the feathering: closing early is what brings the miscues back. From Mon 7 Dec 2026 the fingers follow Fingers first at the top instead: the three-finger Do Ri Mi squeeze is always there, short shots on fingers + wrist, long shots on the arm swing + fingers. This is the foundation of the potting. Proven on the North Point pool table, then on the Snookery match table.",
     tick: draft.ex2Zhao,
     tickLabel: "每一球都行趙公子式",
     score: draft.zhaoRhythm,
@@ -1416,6 +1427,42 @@ function LogForm({
   })), /*#__PURE__*/React.createElement("div", {
     style: st.foundationCheck
   }, /*#__PURE__*/React.createElement("div", {
+    style: st.foundationQ
+  }, "Did the three fingers hold on every shot?", /*#__PURE__*/React.createElement("span", {
+    style: st.foundationSub
+  }, "Do Ri Mi squeeze into the aiming point · no thumb · no little finger")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      ...st.seg,
+      marginBottom: 12
+    },
+    role: "group",
+    "aria-label": "Three fingers held"
+  }, FOUNDATION.map(([k, l]) => /*#__PURE__*/React.createElement("button", {
+    key: k,
+    onClick: () => set("fingersHeld", draft.fingersHeld === k ? null : k),
+    "aria-pressed": draft.fingersHeld === k,
+    style: {
+      ...st.segBtn,
+      ...(draft.fingersHeld === k ? st.foundationOn : {})
+    }
+  }, l))), /*#__PURE__*/React.createElement("div", {
+    style: st.foundationQ
+  }, "Which delivery did I use?"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      ...st.seg,
+      marginBottom: 12
+    },
+    role: "group",
+    "aria-label": "Delivery used"
+  }, CUE_RANGE.map(([k, l]) => /*#__PURE__*/React.createElement("button", {
+    key: k,
+    onClick: () => set("cueRange", draft.cueRange === k ? null : k),
+    "aria-pressed": draft.cueRange === k,
+    style: {
+      ...st.segBtn,
+      ...(draft.cueRange === k ? st.foundationOn : {})
+    }
+  }, l))), /*#__PURE__*/React.createElement("div", {
     style: st.foundationQ
   }, "Was my foundation there before the sighting?"), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -1494,6 +1541,7 @@ function ScoreRow({
   }, hint));
 }
 const FOUNDATION = [["yes", "Yes"], ["partly", "Partly"], ["no", "No"]];
+const CUE_RANGE = [["short", "Short · wrist"], ["long", "Long · arm swing"], ["both", "Both"]];
 const IMAGINE_WORDS = ["", "Never imagined it", "Just hit the ball", "Imagined it once or twice", "Easy shots only", "About half the shots", "There, but vague", "Most shots, skipped under pressure", "A clear feel before nearly every shot", "Every shot had its feel before I played", "每一球都先想像手感 — 先想後打"];
 const CLOSE_WORDS = ["", "Nothing like I imagined", "Far off all session", "Close once or twice", "Close on easy shots only", "About half the shots", "Near, but not quite", "Close on most shots", "Very close nearly every shot", "Almost exactly as imagined", "打出嚟同想像嘅一樣 — 手感到位"];
 const FEEDBACK_WORDS = ["", "Felt nothing", "Only watched where the balls went", "Noticed the tip once or twice", "Felt it on easy shots only", "About half the shots", "Felt it, but moved on too fast", "Took it in on most shots", "Clear feedback nearly every shot", "Every shot told me something", "每一球都收到回饋 — cue tip話我知"];
@@ -1754,7 +1802,11 @@ function History({
     style: st.rowTrial
   }, "新握杆", s.gripVerdict ? ` · ${GRIP_VERDICT[s.gripVerdict]}` : ""), s.foundationFirst && /*#__PURE__*/React.createElement("span", {
     style: st.rowFoundation(s.foundationFirst)
-  }, "Foundation first · ", FOUNDATION.find(([k]) => k === s.foundationFirst)[1])), /*#__PURE__*/React.createElement("div", {
+  }, "Foundation first · ", (FOUNDATION.find(([k]) => k === s.foundationFirst) || [, s.foundationFirst])[1]), s.fingersHeld && /*#__PURE__*/React.createElement("span", {
+    style: st.rowFoundation(s.fingersHeld)
+  }, "三指 · ", (FOUNDATION.find(([k]) => k === s.fingersHeld) || [, s.fingersHeld])[1]), s.cueRange && /*#__PURE__*/React.createElement("span", {
+    style: st.rowCl
+  }, (CUE_RANGE.find(([k]) => k === s.cueRange) || [, s.cueRange])[1])), /*#__PURE__*/React.createElement("div", {
     style: st.rowStats
   }, has(s, "feelImagine") && /*#__PURE__*/React.createElement(Stat, {
     label: "想像",
@@ -1935,6 +1987,8 @@ function Progress({
   const close = feelRows[1];
   const checked = sessions.filter(s => s.foundationFirst).slice(0, 10);
   const foundationLine = checked.length ? `Foundation first — yes in ${checked.filter(s => s.foundationFirst === "yes").length} of your last ${checked.length} answered session${checked.length === 1 ? "" : "s"}, partly in ${checked.filter(s => s.foundationFirst === "partly").length}.` : null;
+  const fingered = sessions.filter(s => s.fingersHeld).slice(0, 10);
+  const fingersLine = fingered.length ? `Three fingers held — yes in ${fingered.filter(s => s.fingersHeld === "yes").length} of your last ${fingered.length} answered session${fingered.length === 1 ? "" : "s"}, partly in ${fingered.filter(s => s.fingersHeld === "partly").length}.` : null;
   // Do results follow feel? Sessions that rated both, split at the average
   // closeness, with the side products averaged on each side.
   const resultOf = s => mean(RESULTS.filter(([k]) => has(s, k)).map(([k]) => Number(s[k])));
@@ -1974,7 +2028,9 @@ function Progress({
     goldKey: focus && focus.key
   }), foundationLine && /*#__PURE__*/React.createElement("div", {
     style: st.foundationProg
-  }, foundationLine), /*#__PURE__*/React.createElement("div", {
+  }, foundationLine), fingersLine && /*#__PURE__*/React.createElement("div", {
+    style: st.foundationProg
+  }, fingersLine), /*#__PURE__*/React.createElement("div", {
     style: st.insCaveat
   }, focus ? `Gold is your focus: ${focus.label} has the lowest recent score. ` : "No feel scores yet — they start with your next session. ", "now is the average of the last 3 sessions that rated it; trend compares that with the 3 before. Tap a row for its chart.")), /*#__PURE__*/React.createElement("div", {
     style: st.insBlock
@@ -2542,6 +2598,15 @@ const st = {
     color: C.boneDim,
     fontStyle: "italic",
     marginTop: 6
+  },
+  foundationRange: {
+    display: "flex",
+    gap: 8,
+    alignItems: "baseline",
+    fontSize: 13,
+    color: C.bone,
+    lineHeight: 1.4,
+    margin: "0 0 4px 18px"
   },
   foundationCheck: {
     border: "1px solid rgba(94,226,160,0.4)",
